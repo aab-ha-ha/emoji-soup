@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Emoji Art Converter</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Poppins:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap");
+
+      :root {
+        color-scheme: light;
+        --bg: #fff8f0;
+        --card: #fff1ff;
+        --text: #2d2d2d;
+        --muted: #5d5d5d;
+        --primary: #ff1493;
+        --primary-700: #e01383;
+        --secondary: #7c3aed;
+        --accent: #bfff00;
+        --border: #2d2d2d;
+        --shadow: 0 16px 32px rgba(124, 58, 237, 0.25);
+        --glow: 0 0 10px rgba(255, 20, 147, 0.28);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Poppins", system-ui, -apple-system, sans-serif;
+        background: radial-gradient(circle at top, #fff1ff, var(--bg));
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 20px;
+      }
+
+      .container {
+        width: min(1100px, 100%);
+        display: grid;
+        gap: 24px;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-family: "Fredoka", sans-serif;
+        font-size: clamp(2.6rem, 5vw, 4rem);
+        letter-spacing: 1px;
+        text-transform: uppercase;
+      }
+
+      p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 1.05rem;
+      }
+
+      .card {
+        background: linear-gradient(135deg, #fff7ff, #fff2f5);
+        border-radius: 22px;
+        padding: 24px;
+        border: 3px solid var(--border);
+        box-shadow: 0 0 0 4px #ffffff, var(--shadow);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .controls {
+        display: grid;
+        gap: 16px;
+      }
+
+      .control-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .btn {
+        appearance: none;
+        border: none;
+        background: var(--primary);
+        color: #fff;
+        padding: 12px 18px;
+        border-radius: 24px;
+        font-weight: 700;
+        font-family: "Space Grotesk", sans-serif;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: 0.2s ease;
+        box-shadow: var(--glow);
+      }
+
+      .btn:hover {
+        background: var(--primary-700);
+        transform: translateY(-1px) scale(1.02);
+        box-shadow: 0 0 14px rgba(255, 20, 147, 0.45);
+      }
+
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        box-shadow: none;
+        transform: none;
+      }
+
+      .file-input {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 18px;
+        border-radius: 24px;
+        border: 3px dashed var(--secondary);
+        background: #fff;
+        cursor: pointer;
+        color: var(--muted);
+        font-weight: 500;
+        transition: 0.2s ease;
+      }
+
+      .file-input input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+
+      .file-input.dragover {
+        border-color: var(--accent);
+        color: var(--text);
+        background: #f7ffe0;
+      }
+
+      .density {
+        display: grid;
+        gap: 6px;
+        min-width: 220px;
+      }
+
+      .density label {
+        font-size: 0.9rem;
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      input[type="range"] {
+        width: 100%;
+      }
+
+      .grid {
+        display: grid;
+        gap: 20px;
+      }
+
+      @media (min-width: 900px) {
+        .grid {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      .preview {
+        border: 3px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        background: #ffffff;
+        min-height: 300px;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        cursor: grab;
+      }
+
+      .preview.dragging {
+        cursor: grabbing;
+      }
+
+      .preview canvas,
+      .preview img {
+        width: 100%;
+        height: auto;
+        max-width: 100%;
+        display: block;
+      }
+
+      .zoom-wrap {
+        width: 100%;
+        height: 100%;
+        display: grid;
+        place-items: center;
+        transform-origin: center;
+        transition: none;
+        will-change: transform;
+      }
+
+      .is-hidden {
+        display: none;
+      }
+
+      #originalPreview:not([src]),
+      #originalPreview[src=""] {
+        display: none;
+      }
+
+      .meta {
+        font-size: 0.9rem;
+        color: var(--muted);
+        margin-top: 6px;
+      }
+
+      .inline-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .hero {
+        display: grid;
+        gap: 16px;
+        text-align: left;
+      }
+
+      .hero-badges {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-family: "Space Grotesk", sans-serif;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 1px;
+      }
+
+      .badge {
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 2px solid var(--border);
+        background: #fff;
+      }
+
+      .badge.accent {
+        background: var(--accent);
+      }
+
+      .card-title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+
+      .card-title-row h3 {
+        margin: 0;
+      }
+
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header class="hero">
+        <div class="hero-badges">
+          <span class="badge">Creative Playground</span>
+          <span class="badge accent">Instant Emoji Magic</span>
+        </div>
+        <h1>Emojify That!</h1>
+        <p>Feed it a photo. It spits out emojis.</p>
+      </header>
+
+      <section class="card controls">
+        <div class="control-row">
+          <label class="file-input" id="dropZone">
+            <span>Upload Image or Drop Here</span>
+            <input id="imageInput" type="file" accept="image/*" />
+          </label>
+
+          <div class="density">
+            <label for="densityRange">Density: <span id="densityValue">15</span></label>
+            <input id="densityRange" type="range" min="5" max="500" value="15" disabled />
+          </div>
+        </div>
+      </section>
+
+      <section class="grid">
+        <div class="card">
+          <h3>Original</h3>
+          <div class="preview" id="originalPreviewWrap">
+            <div class="zoom-wrap" id="originalZoomWrap">
+              <img id="originalPreview" class="is-hidden" alt="" />
+            </div>
+          </div>
+          <div class="meta" id="originalMeta"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title-row">
+            <h3>Emoji Art</h3>
+            <button id="downloadBtn" class="btn" disabled>Save as PNG</button>
+          </div>
+          <div class="preview" id="emojiPreviewWrap">
+            <div class="zoom-wrap" id="emojiZoomWrap">
+              <canvas id="emojiCanvas"></canvas>
+            </div>
+          </div>
+          <div class="meta" id="emojiMeta"></div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const imageInput = document.getElementById("imageInput");
+      const downloadBtn = document.getElementById("downloadBtn");
+      const densityRange = document.getElementById("densityRange");
+      const densityValue = document.getElementById("densityValue");
+      const originalPreviewWrap = document.getElementById("originalPreviewWrap");
+      const emojiPreviewWrap = document.getElementById("emojiPreviewWrap");
+      const originalZoomWrap = document.getElementById("originalZoomWrap");
+      const emojiZoomWrap = document.getElementById("emojiZoomWrap");
+      const dropZone = document.getElementById("dropZone");
+      const originalPreview = document.getElementById("originalPreview");
+      const originalMeta = document.getElementById("originalMeta");
+      const emojiCanvas = document.getElementById("emojiCanvas");
+      const emojiMeta = document.getElementById("emojiMeta");
+
+      const emojiPalette = [
+        { emoji: "⬛", rgb: [20, 20, 20] },
+        { emoji: "⚫", rgb: [40, 40, 40] },
+        { emoji: "🖤", rgb: [30, 30, 30] },
+        { emoji: "⚪", rgb: [230, 230, 230] },
+        { emoji: "⬜", rgb: [245, 245, 245] },
+        { emoji: "🤍", rgb: [250, 250, 250] },
+        { emoji: "🟥", rgb: [234, 67, 53] },
+        { emoji: "🔴", rgb: [220, 38, 38] },
+        { emoji: "🟧", rgb: [255, 159, 10] },
+        { emoji: "🟨", rgb: [255, 214, 10] },
+        { emoji: "🟩", rgb: [52, 168, 83] },
+        { emoji: "🟢", rgb: [76, 187, 23] },
+        { emoji: "🟦", rgb: [64, 122, 255] },
+        { emoji: "🔵", rgb: [52, 102, 255] },
+        { emoji: "🟪", rgb: [168, 85, 247] },
+        { emoji: "🟫", rgb: [121, 85, 72] },
+        { emoji: "🤎", rgb: [130, 90, 44] },
+        { emoji: "🩷", rgb: [236, 72, 153] },
+        { emoji: "🌸", rgb: [244, 143, 177] },
+        { emoji: "🌞", rgb: [255, 235, 59] },
+        { emoji: "✨", rgb: [250, 250, 240] },
+        { emoji: "💙", rgb: [37, 99, 235] },
+        { emoji: "💚", rgb: [34, 197, 94] },
+        { emoji: "💛", rgb: [250, 204, 21] },
+        { emoji: "💜", rgb: [147, 51, 234] },
+        { emoji: "💎", rgb: [59, 130, 246] },
+        { emoji: "🌊", rgb: [25, 118, 210] },
+        { emoji: "🌿", rgb: [67, 160, 71] },
+        { emoji: "🔥", rgb: [255, 87, 34] },
+        { emoji: "☁️", rgb: [210, 210, 215] },
+        { emoji: "🌑", rgb: [15, 15, 25] }
+      ].map((item) => ({
+        ...item,
+        hsl: rgbToHsl(item.rgb[0], item.rgb[1], item.rgb[2])
+      }));
+
+      const state = {
+        image: null,
+        imageData: null,
+        zoom: 1,
+        renderScale: 2,
+        pan: { x: 0, y: 0 },
+        isDragging: false,
+        dragStart: { x: 0, y: 0 }
+      };
+
+      let pendingConvert = null;
+      let pendingZoomRedraw = null;
+
+      densityRange.addEventListener("input", () => {
+        densityValue.textContent = densityRange.value;
+        scheduleConvert();
+      });
+
+      [originalPreviewWrap, emojiPreviewWrap].forEach((wrap) => {
+        wrap.addEventListener(
+          "wheel",
+          (event) => {
+            if (!state.imageData) return;
+            if (!event.ctrlKey) return;
+            event.preventDefault();
+            const { centerX, centerY } = getInnerBox(wrap);
+            const point = {
+              x: event.clientX - centerX,
+              y: event.clientY - centerY
+            };
+            const zoomStep = Math.min(0.4, Math.max(0.2, Math.abs(event.deltaY) / 200));
+            const delta = event.deltaY > 0 ? -zoomStep : zoomStep;
+            const nextZoom = Math.min(20, Math.max(1, state.zoom + delta));
+            const zoomRatio = nextZoom / state.zoom;
+            state.pan.x = point.x - (point.x - state.pan.x) * zoomRatio;
+            state.pan.y = point.y - (point.y - state.pan.y) * zoomRatio;
+            state.zoom = nextZoom;
+            applyZoom();
+          },
+          { passive: false }
+        );
+
+        wrap.addEventListener("pointerdown", (event) => {
+          if (!state.imageData) return;
+          state.isDragging = true;
+          state.dragStart = { x: event.clientX, y: event.clientY };
+          wrap.classList.add("dragging");
+          wrap.setPointerCapture(event.pointerId);
+        });
+
+        wrap.addEventListener("pointermove", (event) => {
+          if (!state.isDragging) return;
+          const dx = event.clientX - state.dragStart.x;
+          const dy = event.clientY - state.dragStart.y;
+          state.dragStart = { x: event.clientX, y: event.clientY };
+          state.pan.x += dx;
+          state.pan.y += dy;
+          applyZoom();
+        });
+
+        wrap.addEventListener("pointerup", (event) => {
+          if (!state.isDragging) return;
+          state.isDragging = false;
+          wrap.classList.remove("dragging");
+          wrap.releasePointerCapture(event.pointerId);
+        });
+
+        wrap.addEventListener("pointerleave", (event) => {
+          if (!state.isDragging) return;
+          state.isDragging = false;
+          wrap.classList.remove("dragging");
+          wrap.releasePointerCapture(event.pointerId);
+        });
+      });
+
+      imageInput.addEventListener("change", handleImageUpload);
+
+      downloadBtn.addEventListener("click", () => {
+        const link = document.createElement("a");
+        link.download = "emoji-art.png";
+        link.href = emojiCanvas.toDataURL("image/png");
+        link.click();
+      });
+
+      ["dragenter", "dragover"].forEach((eventName) => {
+        dropZone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          dropZone.classList.add("dragover");
+        });
+      });
+
+      ["dragleave", "drop"].forEach((eventName) => {
+        dropZone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          dropZone.classList.remove("dragover");
+        });
+      });
+
+      dropZone.addEventListener("drop", (event) => {
+        const file = event.dataTransfer.files[0];
+        if (file) handleFile(file);
+      });
+
+      function handleImageUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        handleFile(file);
+      }
+
+      function handleFile(file) {
+        const validTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+        if (!validTypes.includes(file.type)) {
+          alert("Unsupported file type. Use JPG, PNG, GIF, or WebP.");
+          return;
+        }
+
+        if (file.size > 10 * 1024 * 1024) {
+          alert("File too large. Max size is 10MB.");
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            state.image = img;
+            originalPreview.src = img.src;
+            originalPreview.classList.remove("is-hidden");
+            originalMeta.textContent = `${img.width} x ${img.height}px`;
+            densityRange.disabled = false;
+            downloadBtn.disabled = true;
+            state.zoom = 1;
+            state.pan = { x: 0, y: 0 };
+            prepareImageData();
+            applyZoom();
+            scheduleConvert();
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function prepareImageData() {
+        const offscreen = document.createElement("canvas");
+        offscreen.width = state.image.width;
+        offscreen.height = state.image.height;
+        const ctx = offscreen.getContext("2d");
+        ctx.drawImage(state.image, 0, 0);
+        state.imageData = ctx.getImageData(
+          0,
+          0,
+          offscreen.width,
+          offscreen.height
+        );
+      }
+
+      function convertToEmojiArt() {
+        const density = Number(densityRange.value);
+        const { width, height, data } = state.imageData;
+
+        const cellSize = Math.max(2, Math.round(Math.min(width, height) / density));
+        const cols = Math.ceil(width / cellSize);
+        const rows = Math.ceil(height / cellSize);
+        const outputScale = getRenderScale(width, height, state.zoom);
+        state.renderScale = outputScale;
+
+        emojiCanvas.width = width * outputScale;
+        emojiCanvas.height = height * outputScale;
+
+        const ctx = emojiCanvas.getContext("2d");
+        ctx.setTransform(outputScale, 0, 0, outputScale, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `${cellSize}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+
+        const sampleStep = Math.max(1, Math.floor(cellSize / 3));
+
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            const avg = averageColor(data, width, x, y, cellSize, sampleStep);
+            const emoji = findClosestEmoji(avg);
+            const centerX = Math.min(
+              x * cellSize + cellSize / 2,
+              width - cellSize / 2
+            );
+            const centerY = Math.min(
+              y * cellSize + cellSize / 2,
+              height - cellSize / 2
+            );
+            ctx.fillText(emoji, centerX, centerY);
+          }
+        }
+
+        emojiMeta.textContent = `${cols} x ${rows} emojis · ${width} x ${height}px`;
+        downloadBtn.disabled = false;
+      }
+
+      function averageColor(data, width, cellX, cellY, cellSize, step) {
+        const startX = cellX * cellSize;
+        const startY = cellY * cellSize;
+        const endX = Math.min(startX + cellSize, width);
+        const endY = Math.min(startY + cellSize, state.imageData.height);
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        let count = 0;
+
+        for (let y = startY; y < endY; y += step) {
+          for (let x = startX; x < endX; x += step) {
+            const idx = (y * width + x) * 4;
+            r += data[idx];
+            g += data[idx + 1];
+            b += data[idx + 2];
+            count += 1;
+          }
+        }
+
+        return [r / count, g / count, b / count];
+      }
+
+      function findClosestEmoji([r, g, b]) {
+        const [h, s, l] = rgbToHsl(r, g, b);
+        let closest = emojiPalette[0].emoji;
+        let minDist = Infinity;
+
+        for (const item of emojiPalette) {
+          const [eh, es, el] = item.hsl;
+          const dh = Math.min(Math.abs(h - eh), 360 - Math.abs(h - eh)) / 180;
+          const ds = (s - es) / 100;
+          const dl = (l - el) / 100;
+          const dist = dh * dh * 2 + ds * ds + dl * dl * 1.5;
+          if (dist < minDist) {
+            minDist = dist;
+            closest = item.emoji;
+          }
+        }
+
+        return closest;
+      }
+
+      function rgbToHsl(r, g, b) {
+        const rn = r / 255;
+        const gn = g / 255;
+        const bn = b / 255;
+        const max = Math.max(rn, gn, bn);
+        const min = Math.min(rn, gn, bn);
+        const delta = max - min;
+        let h = 0;
+        let s = 0;
+        const l = (max + min) / 2;
+
+        if (delta !== 0) {
+          s = delta / (1 - Math.abs(2 * l - 1));
+          switch (max) {
+            case rn:
+              h = ((gn - bn) / delta) % 6;
+              break;
+            case gn:
+              h = (bn - rn) / delta + 2;
+              break;
+            default:
+              h = (rn - gn) / delta + 4;
+          }
+          h *= 60;
+          if (h < 0) h += 360;
+        }
+
+        return [h, s * 100, l * 100];
+      }
+
+      function scheduleConvert() {
+        if (!state.imageData) return;
+        if (pendingConvert) cancelAnimationFrame(pendingConvert);
+        pendingConvert = requestAnimationFrame(() => {
+          pendingConvert = null;
+          convertToEmojiArt();
+        });
+      }
+
+      function applyZoom() {
+        const originalBox = getInnerBox(originalPreviewWrap);
+        const emojiBox = getInnerBox(emojiPreviewWrap);
+        const baseSize = getContentSize(
+          Math.min(originalBox.innerWidth, emojiBox.innerWidth),
+          state.imageData?.width || 1,
+          state.imageData?.height || 1
+        );
+        const maxPanX = Math.min(
+          Math.max(
+            0,
+            (baseSize.width * state.zoom - originalBox.innerWidth) / 2
+          ),
+          Math.max(0, (baseSize.width * state.zoom - emojiBox.innerWidth) / 2)
+        );
+        const maxPanY = Math.min(
+          Math.max(
+            0,
+            (baseSize.height * state.zoom - originalBox.innerHeight) / 2
+          ),
+          Math.max(0, (baseSize.height * state.zoom - emojiBox.innerHeight) / 2)
+        );
+
+        state.pan.x = Math.min(maxPanX, Math.max(-maxPanX, state.pan.x));
+        state.pan.y = Math.min(maxPanY, Math.max(-maxPanY, state.pan.y));
+
+        originalZoomWrap.style.transformOrigin = "center";
+        emojiZoomWrap.style.transformOrigin = "center";
+        const translate = `translate3d(${state.pan.x}px, ${state.pan.y}px, 0)`;
+        originalZoomWrap.style.transform = `${translate} scale(${state.zoom})`;
+        emojiZoomWrap.style.transform = `${translate} scale(${state.zoom})`;
+
+        if (state.imageData) {
+          const desiredScale = getRenderScale(
+            state.imageData.width,
+            state.imageData.height,
+            state.zoom
+          );
+          if (desiredScale > state.renderScale + 0.6) {
+            if (pendingZoomRedraw) clearTimeout(pendingZoomRedraw);
+            pendingZoomRedraw = setTimeout(() => {
+              pendingZoomRedraw = null;
+              scheduleConvert();
+            }, 140);
+          }
+        }
+      }
+
+      function getInnerBox(element) {
+        const styles = getComputedStyle(element);
+        const paddingX =
+          parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
+        const paddingY =
+          parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
+        const rect = element.getBoundingClientRect();
+        const innerWidth = element.clientWidth - paddingX;
+        const innerHeight = element.clientHeight - paddingY;
+        const centerX = rect.left + paddingX / 2 + innerWidth / 2;
+        const centerY = rect.top + paddingY / 2 + innerHeight / 2;
+
+        return { innerWidth, innerHeight, centerX, centerY };
+      }
+
+      function getContentSize(containerWidth, imageWidth, imageHeight) {
+        const ratio = imageHeight / imageWidth;
+        return {
+          width: containerWidth,
+          height: containerWidth * ratio
+        };
+      }
+
+      function getRenderScale(width, height, zoom) {
+        const maxPixels = 20000000;
+        const desired = Math.ceil((window.devicePixelRatio || 2) * Math.min(6, 1 + zoom / 4));
+        const maxScale = Math.max(1, Math.sqrt(maxPixels / (width * height)));
+        return Math.max(2, Math.min(desired, maxScale));
+      }
+    </script>
+  </body>
+</html>
